@@ -1,0 +1,60 @@
+# docker compose up --build   ->   web http://localhost:3000 · API http://localhost:8000 · mock services :9100
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-returndesk}
+      POSTGRES_USER: ${POSTGRES_USER:-returndesk}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-in-real-deployments}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-returndesk} -d ${POSTGRES_DB:-returndesk}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mock:
+    build: ./mocks
+    ports:
+      - "9100:9100"
+
+  api:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+      mock:
+        condition: service_started
+    environment:
+      APP_ENV: ${APP_ENV:-test}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-returndesk}:${POSTGRES_PASSWORD:-change-me-in-real-deployments}@db:5432/${POSTGRES_DB:-returndesk}
+      SHOPIFY_WEBHOOK_SECRET: ${SHOPIFY_WEBHOOK_SECRET:-kotu_test_secret}
+      JWT_SECRET: ${JWT_SECRET:-}
+      TOKEN_TTL_SECONDS: ${TOKEN_TTL_SECONDS:-43200}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      COURIER_ITHINK_URL: ${COURIER_ITHINK_URL:-http://mock:9100/ithink}
+      COURIER_SHIPDELIGHT_URL: ${COURIER_SHIPDELIGHT_URL:-http://mock:9100/shipdelight}
+      RAZORPAY_API_URL: ${RAZORPAY_API_URL:-http://mock:9100/razorpay}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      COURIER_TIMEOUT_SECONDS: ${COURIER_TIMEOUT_SECONDS:-2}
+      WAREHOUSE_PINCODE: ${WAREHOUSE_PINCODE:-121001}
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: ./frontend
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:
