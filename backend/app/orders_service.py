@@ -13,7 +13,7 @@ def my_orders(phone: str) -> list[dict]:
             return []
         ids = [o["id"] for o in orders]
         lines: dict[int, list] = {i: [] for i in ids}
-        for ln in conn.execute("SELECT * FROM order_lines WHERE order_id = ANY(%s) ORDER BY line_item_id", (ids,)):
+        for ln in conn.execute("SELECT * FROM order_lines WHERE order_id = ANY(%s) ORDER BY position, line_item_id", (ids,)):
             lines[ln["order_id"]].append(ln)
         used = {(r["order_id"], r["line_item_id"]): r["used"] for r in conn.execute(
             "SELECT t.order_id, ti.line_item_id, SUM(ti.quantity)::int AS used FROM ticket_items ti JOIN tickets t ON t.id = ti.ticket_id "

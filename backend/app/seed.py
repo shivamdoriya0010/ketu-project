@@ -51,10 +51,10 @@ def seed_demo() -> None:
                 "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                 (oid, name, DEMO_PHONE, "demo.parent@example.com", now - dt.timedelta(days=(days or 0) + 4), delivered,
                  f"pay_demo{oid}", prov, city, zip_))
-            for lid, sku, title, ptype, qty, price, disc in lines:
+            for pos, (lid, sku, title, ptype, qty, price, disc) in enumerate(lines):
                 conn.execute(
-                    "INSERT INTO order_lines (order_id, line_item_id, sku, title, product_type, quantity, price_paise, total_discount_paise) "
-                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s)", (oid, lid, sku, title, ptype, qty, price, disc))
+                    "INSERT INTO order_lines (order_id, line_item_id, position, sku, title, product_type, quantity, price_paise, total_discount_paise) "
+                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)", (oid, lid, pos, sku, title, ptype, qty, price, disc))
 
 
 def run_seed() -> None:

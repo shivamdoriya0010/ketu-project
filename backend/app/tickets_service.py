@@ -68,7 +68,7 @@ def load_tickets(conn, where_sql: str, params: tuple, *, with_events=False, staf
         return []
     ids = [r["id"] for r in rows]
     items: dict[int, list] = {i: [] for i in ids}
-    for it in conn.execute("SELECT ticket_id, line_item_id, quantity FROM ticket_items WHERE ticket_id = ANY(%s) ORDER BY line_item_id", (ids,)):
+    for it in conn.execute("SELECT ticket_id, line_item_id, quantity FROM ticket_items WHERE ticket_id = ANY(%s) ORDER BY position, line_item_id", (ids,)):
         items[it["ticket_id"]].append(it)
     events: dict[int, list] = {i: [] for i in ids}
     if with_events:
@@ -174,9 +174,9 @@ def lodge_ticket(clean: dict, key: str, principal: Principal) -> tuple[int, dict
             "INSERT INTO tickets (order_id, type, reason, status, note, refund_amount_paise, refund) "
             "VALUES (%s, 'RETURN', %s, 'LODGED', %s, %s, %s) RETURNING id",
             (order["id"], clean["reason"], clean["note"], refund["amount_paise"], Jsonb(refund))).fetchone()
-        for it in clean["items"]:
-            conn.execute("INSERT INTO ticket_items (ticket_id, line_item_id, quantity) VALUES (%s,%s,%s)",
-                         (t["id"], it["line_item_id"], it["quantity"]))
+        for pos, it in enumerate(clean["items"]):
+            conn.execute("INSERT INTO ticket_items (ticket_id, line_item_id, position, quantity) VALUES (%s,%s,%s,%s)",
+                         (t["id"], it["line_item_id"], pos, it["quantity"]))
         conn.execute("INSERT INTO ticket_events (ticket_id, from_status, to_status, actor, note) VALUES (%s, NULL, 'LODGED', %s, %s)",
                      (t["id"], principal.actor, clean["note"]))
         ticket = load_tickets(conn, "t.id = %s", (t["id"],), with_events=True)[0]

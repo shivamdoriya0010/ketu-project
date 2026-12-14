@@ -24,6 +24,7 @@ CREATE INDEX orders_phone_idx ON orders (phone);
 CREATE TABLE order_lines (
     order_id             BIGINT NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
     line_item_id         BIGINT NOT NULL,
+    position             INTEGER NOT NULL DEFAULT 0,
     sku                  TEXT NOT NULL DEFAULT '',
     title                TEXT NOT NULL DEFAULT '',
     product_type         TEXT NOT NULL DEFAULT '',
@@ -68,6 +69,7 @@ CREATE INDEX tickets_created_idx ON tickets (created_at DESC, id DESC);
 CREATE TABLE ticket_items (
     ticket_id    BIGINT NOT NULL REFERENCES tickets (id) ON DELETE CASCADE,
     line_item_id BIGINT NOT NULL,
+    position     INTEGER NOT NULL DEFAULT 0,
     quantity     INTEGER NOT NULL CHECK (quantity > 0),
     PRIMARY KEY (ticket_id, line_item_id)
 );

@@ -113,13 +113,13 @@ def ingest(webhook_id: str, o: dict) -> tuple[int, bool]:
             "ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, phone=EXCLUDED.phone, email=EXCLUDED.email, created_at=EXCLUDED.created_at, "
             "delivered_at=EXCLUDED.delivered_at, razorpay_payment_id=EXCLUDED.razorpay_payment_id, province_code=EXCLUDED.province_code, "
             "city=EXCLUDED.city, zip=EXCLUDED.zip, updated_at=now()", o)
-        for ln in o["lines"]:
+        for pos, ln in enumerate(o["lines"]):
             conn.execute(
-                "INSERT INTO order_lines (order_id, line_item_id, sku, title, product_type, quantity, price_paise, total_discount_paise) "
-                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (order_id, line_item_id) DO UPDATE SET sku=EXCLUDED.sku, title=EXCLUDED.title, "
-                "product_type=EXCLUDED.product_type, quantity=EXCLUDED.quantity, price_paise=EXCLUDED.price_paise, "
+                "INSERT INTO order_lines (order_id, line_item_id, position, sku, title, product_type, quantity, price_paise, total_discount_paise) "
+                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (order_id, line_item_id) DO UPDATE SET position=EXCLUDED.position, sku=EXCLUDED.sku, "
+                "title=EXCLUDED.title, product_type=EXCLUDED.product_type, quantity=EXCLUDED.quantity, price_paise=EXCLUDED.price_paise, "
                 "total_discount_paise=EXCLUDED.total_discount_paise",
-                (o["id"], ln["line_item_id"], ln["sku"], ln["title"], ln["product_type"], ln["quantity"], ln["price_paise"], ln["total_discount_paise"]))
+                (o["id"], ln["line_item_id"], pos, ln["sku"], ln["title"], ln["product_type"], ln["quantity"], ln["price_paise"], ln["total_discount_paise"]))
         # drop lines Shopify removed, unless a ticket already refers to them
         conn.execute("DELETE FROM order_lines WHERE order_id = %s AND line_item_id <> ALL(%s) AND line_item_id NOT IN "
                      "(SELECT ti.line_item_id FROM ticket_items ti JOIN tickets t ON t.id = ti.ticket_id WHERE t.order_id = %s)",
