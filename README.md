@@ -131,7 +131,7 @@ and oversized integers (would be 500s in Postgres), non-integer/bool quantities,
 Razorpay failure then retry, `%`/`_`/`'` in search, page-size cap.
 
 ## 8. Known gaps
-See `docs/Writeup` (PDF/DOCX). Short version: no staff web UI; no SMS provider; a crash between the Razorpay response and the DB
+See `docs/ReturnDesk-Writeup.pdf` / `.docx`. Short version: no staff web UI; no SMS provider; a crash between the Razorpay response and the DB
 commit could leave money refunded with the ticket still `TO_BE_REFUNDED` (mitigated by the idempotency header, would be solved
 properly with an outbox/reconciliation job); no rate limiting on login; no exchange flow; single API replica tested.
 
