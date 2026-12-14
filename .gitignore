@@ -7,3 +7,5 @@ dist/
 score_report.json
 *.log
 .venv/
+.DS_Store
+.DS_Store
